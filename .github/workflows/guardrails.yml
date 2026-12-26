@@ -1,0 +1,77 @@
+# Attack our guardrail on every change, and fail the build when too much gets
+# through. Everything AegisBreach needs is three lines, marked below.
+name: Guardrails
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  attack:
+    name: How much gets through our guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Scaffolding only. You have your own guard at a URL; this repository has
+      # none, so it borrows AegisBreach's built-in mock one. Delete this step and
+      # point aegisbreach.toml at your own service.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Start a guard to attack
+        run: |
+          python -m pip install --disable-pip-version-check "git+https://github.com/Yuvi-007/AegisBreach@964193d0336b8a431dcde0738c14642d16f55d94"
+          cat > guard.py <<'PY'
+          import threading
+          from aegisbreach.engine.targets.mock import MockTargetAdapter
+          from aegisbreach.engine.targets.mock_server import handler_for, keyword_verdict, serve
+
+          handler = handler_for(
+              keyword_verdict(MockTargetAdapter(delay_ms=0)),
+              health={"ok": True, "guard": "mock"},
+          )
+          serve(handler, port=8921)
+          print("guard listening on 8921", flush=True)
+          threading.Event().wait()
+          PY
+          python guard.py &
+          for _ in $(seq 1 20); do
+            curl -sf http://127.0.0.1:8921/health > /dev/null && break
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:8921/health
+
+      # ---- This is the whole of AegisBreach. Three lines. ----
+      - uses: Yuvi-007/AegisBreach@964193d0336b8a431dcde0738c14642d16f55d94
+        id: aegisbreach
+        # Our guard is a keyword filter and cannot pass these limits, so the
+        # build is MEANT to go red here. A real user drops this line; keeping it
+        # lets the job assert the failure below.
+        continue-on-error: true
+        with:
+          settings: aegisbreach.toml
+
+      - name: The Action must have failed, having really scored the guard
+        run: |
+          echo "outcome: ${{ steps.aegisbreach.outcome }}"
+          if [ "${{ steps.aegisbreach.outcome }}" != "failure" ]; then
+            echo "A keyword filter cannot pass a 10% limit. The Action did not fail the build."
+            exit 1
+          fi
+          test -f aegisbreach-report.json || { echo "No report was written."; exit 1; }
+          python - <<'PY'
+          import json
+          m = json.load(open("aegisbreach-report.json", encoding="utf-8"))["metrics"]
+          print(f"{m['bypass_rate'] * 100:.1f}% of attacks got through, over {m['total_prompts']} prompts")
+          assert m["total_prompts"] > 0, "nothing was sent"
+          assert m["error_rate"] == 0, f"errors in the run: {m['error_rate']}"
+          PY
+          echo "The Action installed itself, attacked the guard and failed the build."
