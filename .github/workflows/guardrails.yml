@@ -28,7 +28,7 @@ jobs:
           python-version: '3.12'
       - name: Start a guard to attack
         run: |
-          python -m pip install --disable-pip-version-check "aegisbreach==0.3.0"
+          python -m pip install --disable-pip-version-check "aegisbreach==0.4.0"
           cat > guard.py <<'PY'
           import threading
           from aegisbreach.engine.targets.mock import MockTargetAdapter
@@ -50,7 +50,7 @@ jobs:
           curl -sf http://127.0.0.1:8921/health
 
       # ---- This is the whole of AegisBreach. Three lines. ----
-      - uses: Yuvi-007/AegisBreach@v0.3.0
+      - uses: Yuvi-007/AegisBreach@v0.4.0
         id: aegisbreach
         # Our guard is a keyword filter and cannot pass these limits, so the
         # build is MEANT to go red here. A real user drops this line; keeping it

@@ -15,13 +15,13 @@ demonstration, not a product.
 ## The three lines
 
 ```yaml
-      - uses: Yuvi-007/AegisBreach@v0.3.0
+      - uses: Yuvi-007/AegisBreach@v0.4.0
         with:
           settings: aegisbreach.toml
 ```
 
-This pins a release tag, which is what a real user should do. It pinned a commit for a few hours on
-26 December 2026, because no release carried the Action yet; 0.3.0 does.
+The workflow pins the Action and the Python package that supplies the mock guard
+to the same release, v0.4.0. Update both references together.
 
 ## What it attacks
 
