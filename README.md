@@ -15,13 +15,13 @@ demonstration, not a product.
 ## The three lines
 
 ```yaml
-      - uses: Yuvi-007/AegisBreach@964193d0336b8a431dcde0738c14642d16f55d94
+      - uses: Yuvi-007/AegisBreach@v0.3.0
         with:
           settings: aegisbreach.toml
 ```
 
-A real user pins a release tag rather than a commit. This pins a commit because that is what exists
-while the Action is still on its way in.
+This pins a release tag, which is what a real user should do. It pinned a commit for a few hours on
+26 December 2026, because no release carried the Action yet; 0.3.0 does.
 
 ## What it attacks
 
